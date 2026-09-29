@@ -145,13 +145,17 @@ def merge_task_worktree(
     keeps everything; a missing or not-ahead worktree is removed but the
     branch kept; a conflict removes the worktree but keeps the branch; only
     success (plus ``keep_branch=False``) deletes the branch. Clears the
-    isolation info in task.json on success so a second merge reports
-    ``no isolation info``. Never raises for missing dirs.
+    isolation info in task.json on success so a second merge is a no-op.
+    A step with no isolation info (never isolated: non-git cwd,
+    ``isolation_exclude``, or an opt-out) has nothing to merge and is also
+    a no-op success. Never raises for missing dirs.
     """
     branch = f"fleet/{task_id}"
     info = isolation.read(paths.task_dir(fleet_home, task_id))
     if info is None:
-        return MergeOutcome(ok=False, task_id=task_id, message=f"no isolation info for {task_id}")
+        return MergeOutcome(
+            ok=True, task_id=task_id, branch=branch, message="not isolated; nothing to merge"
+        )
     repo_root = Path(info.repo_root)
     base_ref = info.base_ref or "main"
     wt_path = Path(info.worktree_path)

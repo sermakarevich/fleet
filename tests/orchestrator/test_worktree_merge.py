@@ -159,8 +159,8 @@ class TestMergeSuccess:
         assert "base_ref" not in meta
         assert "worktree_path" not in meta
 
-    def test_second_merge_reports_no_isolation_info(self, tmp_path: Path) -> None:
-        """Merging twice: the second call finds cleared isolation info."""
+    def test_second_merge_is_noop_success(self, tmp_path: Path) -> None:
+        """Merging twice: the second call finds cleared info and no-ops."""
         fleet_home, repo = _setup_repo(tmp_path)
         task_id = "run-1.build"
         _, wt = _isolate(fleet_home, repo, task_id)
@@ -170,9 +170,9 @@ class TestMergeSuccess:
         assert first.ok
         second = worktree_merge.merge_task_worktree(fleet_home, RuntimeConfig(), task_id)
 
-        assert not second.ok
-        assert second.message == f"no isolation info for {task_id}"
+        assert second.ok
         assert not second.merged
+        assert second.message == "not isolated; nothing to merge"
 
     def test_keep_branch_keeps_the_branch(self, tmp_path: Path) -> None:
         """keep_branch=True merges but leaves fleet/<id> in place."""
@@ -190,14 +190,15 @@ class TestMergeSuccess:
         assert not wt.exists()
         assert _branch_exists(repo, task_id)
 
-    def test_unknown_id_reports_no_isolation_info(self, tmp_path: Path) -> None:
+    def test_unknown_id_is_noop_success(self, tmp_path: Path) -> None:
         """A task dir without isolation info merges nothing and removes nothing."""
         fleet_home, _ = _setup_repo(tmp_path)
 
         outcome = worktree_merge.merge_task_worktree(fleet_home, RuntimeConfig(), "nope.step")
 
-        assert not outcome.ok
-        assert outcome.message == "no isolation info for nope.step"
+        assert outcome.ok
+        assert not outcome.merged
+        assert outcome.message == "not isolated; nothing to merge"
 
 
 class TestMergeRefusals:
